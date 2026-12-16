@@ -1,5 +1,17 @@
-node_modules
-node_modules
-node_modules
+# Dependencias (nunca se suben: Cloudflare las instala en cada build)
+node_modules/
+
+# Builds
+dist/
+
+# Entorno y secretos
 .env
-node_modules
+.env.*
+!.env.example
+.dev.vars
+
+# Cloudflare
+.wrangler/
+
+# Logs
+*.log
