@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { supabase } from '../utils/supabase'
+import { api } from '../utils/api'
 import CardServicio from '../components/CardServicio'
 import usePageTitle from '../utils/usePageTitle'
 import { Search, Filter } from 'lucide-react'
@@ -16,11 +16,9 @@ export default function Servicios() {
   useEffect(() => {
     async function fetchServicios() {
       setLoading(true)
-      const { data, error } = await supabase
-        .from('servicios')
-        .select(`*, categorias (nombre)`)
-        .order('created_at', { ascending: false })
-      
+      let data, error
+      try { data = await api('/api/servicios') } catch (e) { error = e }
+
       if (error) {
         console.error('Error cargando servicios:', error)
       } else {

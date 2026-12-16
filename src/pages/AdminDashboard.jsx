@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { supabase } from '../utils/supabase'
+import { api, getSessionUser, signOut, uploadImage } from '../utils/api'
 import { useNavigate, Link } from 'react-router-dom'
 import { 
   LogOut, PlusCircle, Image as ImageIcon, CheckCircle, Plus, 
@@ -37,11 +37,11 @@ export default function AdminDashboard() {
   const [nuevaLocalidad, setNuevaLocalidad] = useState('')
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!session) {
+    getSessionUser().then((user) => {
+      if (!user) {
         navigate('/login')
       } else {
-        setSession(session)
+        setSession({ user })
         fetchData()
       }
     })
@@ -49,9 +49,11 @@ export default function AdminDashboard() {
 
   const fetchData = async () => {
     setLoading(true)
-    const { data: servs } = await supabase.from('servicios').select('*, categorias(nombre)').order('created_at', { ascending: false })
-    const { data: cats } = await supabase.from('categorias').select('*').order('nombre')
-    const { data: locs } = await supabase.from('localidades').select('*').order('nombre')
+    const [servs, cats, locs] = await Promise.all([
+      api('/api/servicios').catch(() => null),
+      api('/api/categorias').catch(() => null),
+      api('/api/localidades').catch(() => null),
+    ])
     
     if (servs) setServicios(servs)
     if (cats) {
@@ -66,14 +68,14 @@ export default function AdminDashboard() {
   }
 
   const handleLogout = async () => {
-    await supabase.auth.signOut()
+    signOut()
     navigate('/login')
   }
 
   const agregarCategoria = async () => {
     if (!nuevaCategoria.trim()) return
     const slug = nuevaCategoria.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '')
-    const { error } = await supabase.from('categorias').insert({ nombre: nuevaCategoria, slug })
+    const error = await api('/api/categorias', { method: 'POST', body: { nombre: nuevaCategoria, slug }, auth: true }).then(() => null, (e) => e)
     
     if (error) alert('Error al crear categoría: ' + error.message)
     else {
@@ -84,7 +86,7 @@ export default function AdminDashboard() {
 
   const agregarLocalidad = async () => {
     if (!nuevaLocalidad.trim()) return
-    const { error } = await supabase.from('localidades').insert({ nombre: nuevaLocalidad })
+    const error = await api('/api/localidades', { method: 'POST', body: { nombre: nuevaLocalidad }, auth: true }).then(() => null, (e) => e)
     
     if (error) alert('Error al crear localidad: ' + error.message)
     else {
@@ -102,16 +104,14 @@ export default function AdminDashboard() {
     try {
       let imagenUrl = ''
       if (newImagenFile) {
-        const fileExt = newImagenFile.name.split('.').pop()
-        const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`
-        const { error: uploadError } = await supabase.storage.from('servicios').upload(fileName, newImagenFile)
-        if (uploadError) throw new Error('Error al subir imagen: ' + uploadError.message)
-
-        const { data: { publicUrl } } = supabase.storage.from('servicios').getPublicUrl(fileName)
-        imagenUrl = publicUrl
+        try {
+          imagenUrl = await uploadImage(newImagenFile)
+        } catch (err) {
+          throw new Error('Error al subir imagen: ' + err.message)
+        }
       }
 
-      const { error: dbError } = await supabase.from('servicios').insert({
+      const dbError = await api('/api/servicios', { method: 'POST', auth: true, body: {
         nombre: newForm.nombre,
         categoria_id: newForm.categoriaId,
         localidad: newForm.localidad,
@@ -119,7 +119,7 @@ export default function AdminDashboard() {
         telefono: newForm.telefono,
         email: newForm.email,
         imagen_url: imagenUrl
-      })
+      } }).then(() => null, (e) => e)
 
       if (dbError) throw new Error('Error al guardar: ' + dbError.message)
 
@@ -168,16 +168,14 @@ export default function AdminDashboard() {
       let imagenUrl = editForm.currentImageUrl // Mantiene la actual o queda vacía si se eliminó
 
       if (editImagenFile) {
-        const fileExt = editImagenFile.name.split('.').pop()
-        const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`
-        const { error: uploadError } = await supabase.storage.from('servicios').upload(fileName, editImagenFile)
-        if (uploadError) throw new Error('Error al subir nueva imagen: ' + uploadError.message)
-
-        const { data: { publicUrl } } = supabase.storage.from('servicios').getPublicUrl(fileName)
-        imagenUrl = publicUrl
+        try {
+          imagenUrl = await uploadImage(editImagenFile)
+        } catch (err) {
+          throw new Error('Error al subir nueva imagen: ' + err.message)
+        }
       }
 
-      const { error: dbError } = await supabase.from('servicios').update({
+      const dbError = await api(`/api/servicios/${editingId}`, { method: 'PUT', auth: true, body: {
         nombre: editForm.nombre,
         categoria_id: editForm.categoriaId,
         localidad: editForm.localidad,
@@ -185,7 +183,7 @@ export default function AdminDashboard() {
         telefono: editForm.telefono,
         email: editForm.email,
         imagen_url: imagenUrl || null // Si está vacío, se guarda como nulo
-      }).eq('id', editingId)
+      } }).then(() => null, (e) => e)
 
       if (dbError) throw new Error('Error al actualizar: ' + dbError.message)
 
@@ -202,7 +200,7 @@ export default function AdminDashboard() {
   // --- ELIMINAR SERVICIO ---
   const handleDelete = async (id) => {
     if (window.confirm('¿Estás seguro de que deseas eliminar este servicio? Esta acción no se puede deshacer.')) {
-      const { error } = await supabase.from('servicios').delete().eq('id', id)
+      const error = await api(`/api/servicios/${id}`, { method: 'DELETE', auth: true }).then(() => null, (e) => e)
       if (error) {
         alert('Error al eliminar: ' + error.message)
       } else {

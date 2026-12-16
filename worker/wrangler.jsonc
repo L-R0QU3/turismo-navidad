@@ -1,0 +1,38 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "turismo-navidad",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-10-01",
+	// El Worker sirve el frontend (../dist) y la API en el mismo dominio.
+	"assets": {
+		"directory": "../dist",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": [
+			"/api/*",
+			"/media/*"
+		]
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "turismo-navidad-db",
+			// Pega aquí el id que entrega `wrangler d1 create turismo-navidad-db`
+			"database_id": "939cefe4-c351-4128-935f-c59ef70545c3",
+			"migrations_dir": "migrations"
+		},
+		{
+			"binding": "turismo_navidad_db",
+			"database_name": "turismo-navidad-db",
+			"database_id": "939cefe4-c351-4128-935f-c59ef70545c3",
+			"remote": true
+		}
+	],
+	"vars": {
+		// Solo hace falta si el frontend corre en otro dominio (en producción es el mismo)
+		"ALLOWED_ORIGINS": "http://localhost:5173"
+	},
+	"observability": {
+		"enabled": true
+	}
+	// Secreto requerido: JWT_SECRET  ->  npx wrangler secret put JWT_SECRET
+}

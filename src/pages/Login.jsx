@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../utils/supabase'
+import { signIn } from '../utils/api'
 import { Lock, Mail } from 'lucide-react'
 
 export default function Login() {
@@ -15,10 +15,8 @@ export default function Login() {
     setLoading(true)
     setError(null)
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    })
+    let error = null
+    try { await signIn(email, password) } catch (e) { error = e }
 
     if (error) {
       setError('Credenciales incorrectas. Verifica tu correo y contraseña.')

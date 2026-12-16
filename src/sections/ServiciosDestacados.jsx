@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase } from '../utils/supabase'
+import { api } from '../utils/api'
 import CardServicio from '../components/CardServicio'
 import { ArrowRight } from 'lucide-react'
 
@@ -9,10 +9,7 @@ export default function ServiciosDestacados() {
 
   useEffect(() => {
     async function fetchServicios() {
-      const { data } = await supabase
-        .from('servicios')
-        .select(`*, categorias (nombre)`)
-        .limit(3)
+      const data = await api('/api/servicios?limit=3').catch(() => null)
       
       if (data) {
         const formateados = data.map(s => ({

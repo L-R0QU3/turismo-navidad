@@ -1,0 +1,25 @@
+{
+  "name": "turismo-navidad-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "deploy": "pnpm --dir .. build && wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "db:migrate:local": "wrangler d1 migrations apply turismo-navidad-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply turismo-navidad-db --remote",
+    "db:seed:local": "wrangler d1 execute turismo-navidad-db --local --file=seed/seed.sql",
+    "db:seed:remote": "wrangler d1 execute turismo-navidad-db --remote --file=seed/seed.sql",
+    "admin:local": "node scripts/create-admin.mjs --local",
+    "admin:remote": "node scripts/create-admin.mjs --remote"
+  },
+  "dependencies": {
+    "hono": "^4.10.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251201.0",
+    "typescript": "^5.6.3",
+    "wrangler": "^4.50.0"
+  }
+}
